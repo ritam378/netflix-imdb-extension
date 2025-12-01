@@ -1,0 +1,194 @@
+/* Styles for IMDb + Rotten Tomatoes rating badges on Netflix */
+
+.imdb-rating-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(10px);
+  border-radius: 6px;
+  padding: 6px 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  transition: all 0.3s ease;
+  pointer-events: none;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+}
+
+.imdb-rating-badge:hover {
+  background: rgba(0, 0, 0, 0.95);
+  transform: scale(1.05);
+}
+
+.imdb-badge-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* Rating section container */
+.rating-section {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Rating logos */
+.rating-logo {
+  font-weight: bold;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  letter-spacing: 0.5px;
+}
+
+.imdb-logo {
+  background: #f5c518;
+  color: #000;
+}
+
+.rt-logo {
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* Rating scores */
+.rating-score {
+  font-weight: bold;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.imdb-rating {
+  color: #f5c518;
+}
+
+.rt-rating {
+  color: #FA320A;
+}
+
+/* Divider between ratings */
+.rating-divider {
+  color: #666;
+  font-size: 12px;
+  font-weight: 300;
+}
+
+.imdb-votes {
+  color: #aaa;
+  font-size: 10px;
+  margin-left: 2px;
+}
+
+/* Responsive adjustments for smaller cards */
+@media (max-width: 768px) {
+  .imdb-rating-badge {
+    top: 4px;
+    left: 4px;
+    padding: 4px 8px;
+  }
+
+  .rating-logo {
+    font-size: 10px;
+    padding: 2px 4px;
+  }
+
+  .rating-score {
+    font-size: 11px;
+  }
+
+  .rt-logo {
+    font-size: 12px;
+  }
+
+  .rating-divider {
+    display: none; /* Hide divider on mobile to save space */
+  }
+
+  .imdb-badge-content {
+    gap: 4px;
+  }
+
+  .imdb-votes {
+    display: none; /* Hide votes on mobile */
+  }
+}
+
+/* Special positioning for different Netflix card types */
+
+/* Standard title cards */
+.title-card .imdb-rating-badge,
+.slider-refocus .imdb-rating-badge {
+  top: 8px;
+  left: 8px;
+}
+
+/* Billboard (hero) cards */
+.billboard-row .imdb-rating-badge {
+  top: 20px;
+  left: 20px;
+  padding: 8px 12px;
+}
+
+.billboard-row .rating-logo {
+  font-size: 13px;
+}
+
+.billboard-row .rating-score {
+  font-size: 15px;
+}
+
+.billboard-row .rt-logo {
+  font-size: 16px;
+}
+
+/* Preview modal */
+.previewModal--container .imdb-rating-badge {
+  top: 16px;
+  right: 16px;
+  left: auto;
+}
+
+/* Bob cards (Netflix's newer card design) */
+.bob-card .imdb-rating-badge {
+  top: 6px;
+  left: 6px;
+}
+
+/* Animation for badge appearance */
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.imdb-rating-badge {
+  animation: fadeInScale 0.3s ease-out;
+}
+
+/* High rating highlight */
+.imdb-rating-badge[data-rating-high="true"] {
+  border: 1px solid rgba(245, 197, 24, 0.3);
+}
+
+/* Ensure badge stays on top of images */
+.title-card img,
+.slider-refocus img,
+.bob-card img {
+  position: relative;
+  z-index: 1;
+}
+
+.title-card,
+.slider-refocus,
+.bob-card {
+  position: relative;
+}

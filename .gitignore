@@ -1,0 +1,33 @@
+# Node modules
+node_modules/
+
+# Environment variables
+.env
+.env.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Extension build files
+*.zip
+dist/
+build/
+
+# Logs
+*.log
+npm-debug.log*
+
+# API keys (backup safety)
+*apikey*
+*API_KEY*
+
+#others
+.git
+.git/
