@@ -2,61 +2,90 @@
 
 class NetflixIMDbExtension {
   constructor() {
-    this.processedTitles = new Set();
+    this.observedCards = new WeakSet();
+    this.observedPreviews = new WeakSet();
+    this.observedBillboards = new WeakSet();
     this.cache = new Map();
     this.observer = null;
+    this.visibilityObserver = null;
   }
 
   init() {
     console.log('Netflix IMDb Extension initialized');
+    this.visibilityObserver = new IntersectionObserver(entries => {
+      entries.forEach(({ target, isIntersecting }) => {
+        if (isIntersecting) {
+          this.visibilityObserver.unobserve(target);
+          this.processTitleElement(target);
+        }
+      });
+    });
     this.observeNetflixContent();
     this.processExistingTitles();
+    this.processExistingPreviews();
+    this.processExistingBillboards();
   }
 
   observeNetflixContent() {
     // Create a MutationObserver to watch for dynamically loaded content
     this.observer = new MutationObserver((mutations) => {
       this.processExistingTitles();
+      this.processExistingPreviews();
+      this.processExistingBillboards();
     });
 
     // Start observing the document body for changes
     this.observer.observe(document.body, {
       childList: true,
-      subtree: true
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['alt']
+    });
+  }
+
+  processExistingPreviews() {
+    document.querySelectorAll('.previewModal--container').forEach(preview => {
+      if (this.observedPreviews.has(preview)) return;
+      const title = preview.querySelector('img.previewModal--boxart[alt]:not([alt=""])')?.alt?.trim();
+      if (!title) return;
+      this.observedPreviews.add(preview);
+      this.getIMDbRating(title).then(rating => {
+        if (rating && preview.isConnected !== false) this.displayRating(preview, rating, preview);
+      });
+    });
+  }
+
+  processExistingBillboards() {
+    document.querySelectorAll('[data-uia="billboard"][aria-label^="Featured content:"]').forEach(billboard => {
+      if (this.observedBillboards.has(billboard)) return;
+      const title = billboard.getAttribute('aria-label')
+        .replace(/^Featured content:\s*/, '')
+        .replace(/, Season \d+$/, '')
+        .trim();
+      if (!title) return;
+      this.observedBillboards.add(billboard);
+      this.getIMDbRating(title).then(rating => {
+        if (rating && billboard.isConnected !== false) this.displayRating(billboard, rating, billboard);
+      });
     });
   }
 
   processExistingTitles() {
-    // Netflix title selectors - these may need adjustment based on Netflix's current structure
-    const titleSelectors = [
-      '.title-card',
-      '.slider-refocus',
-      '.lolomoRow_title_card',
-      '[data-uia="video-title"]',
-      '.previewModal--container',
-      '.titleCard',
-      '.bob-card'
-    ];
-
-    titleSelectors.forEach(selector => {
-      const elements = document.querySelectorAll(selector);
-      elements.forEach(element => this.processTitleElement(element));
+    const cards = document.querySelectorAll('a[aria-label]:has(img):is([href*="jbv="], [href^="/watch/"])');
+    cards.forEach(card => {
+      if (this.observedCards.has(card)) return;
+      this.observedCards.add(card);
+      this.visibilityObserver.observe(card);
     });
   }
 
   async processTitleElement(element) {
     // Skip if already processed
     if (element.dataset.imdbProcessed) return;
-    element.dataset.imdbProcessed = 'true';
-
     // Extract title from various possible locations
     const title = this.extractTitle(element);
     if (!title) return;
-
-    // Create a unique identifier for this element
-    const elementId = `${title}-${element.className}`;
-    if (this.processedTitles.has(elementId)) return;
-    this.processedTitles.add(elementId);
+    element.dataset.imdbProcessed = 'true';
 
     // Get IMDb rating
     const rating = await this.getIMDbRating(title);
@@ -66,16 +95,13 @@ class NetflixIMDbExtension {
   }
 
   extractTitle(element) {
+    const ariaLabel = element.getAttribute('aria-label');
+    if (ariaLabel) return ariaLabel.trim();
+
     // Try multiple methods to extract the title
     const titleElement = element.querySelector('.fallback-text, .bob-title, [class*="title"]');
     if (titleElement) {
       return titleElement.textContent.trim();
-    }
-
-    // Check aria-label
-    const ariaLabel = element.getAttribute('aria-label');
-    if (ariaLabel) {
-      return ariaLabel.trim();
     }
 
     // Check img alt text
@@ -111,20 +137,23 @@ class NetflixIMDbExtension {
     return null;
   }
 
-  displayRating(element, ratingData) {
+  displayRating(element, ratingData, container = element.parentElement || element) {
     // Check if rating badge already exists
-    if (element.querySelector('.imdb-rating-badge')) return;
+    if (container.querySelector(':scope > .imdb-rating-badge')) return;
 
     // Create rating badge
     const badge = document.createElement('div');
     badge.className = 'imdb-rating-badge';
 
     // Build IMDb section
-    let imdbSection = `
-      <div class="rating-section imdb-section">
+    const imdbID = /^tt\d{7,10}$/.test(ratingData.imdbID) ? ratingData.imdbID : null;
+    const imdbTag = imdbID ? 'a' : 'div';
+    const imdbLink = imdbID ? ` href="https://www.imdb.com/title/${imdbID}/" target="_blank" rel="noopener noreferrer" aria-label="Open on IMDb"` : '';
+    const imdbSection = `
+      <${imdbTag} class="rating-section imdb-section${imdbID ? ' imdb-link' : ''}"${imdbLink}>
         <span class="rating-logo imdb-logo">IMDb</span>
         <span class="rating-score imdb-rating">★ ${ratingData.rating}</span>
-      </div>
+      </${imdbTag}>
     `;
 
     // Build Rotten Tomatoes section if available
@@ -148,16 +177,14 @@ class NetflixIMDbExtension {
         ${rtSection}
       </div>
     `;
+    badge.querySelector('.imdb-link')?.addEventListener('click', event => event.stopPropagation());
 
-    // Find the best place to insert the badge
-    const titleContainer = element.querySelector('.fallback-text, .bob-title, [class*="title"]') || element;
-
-    // Insert at the top of the element
-    if (element.style.position !== 'relative' && element.style.position !== 'absolute') {
-      element.style.position = 'relative';
+    // Keep the IMDb link separate from Netflix's card link.
+    if (getComputedStyle(container).position === 'static') {
+      container.style.position = 'relative';
     }
 
-    element.appendChild(badge);
+    container.appendChild(badge);
   }
 
   formatVotes(votes) {
@@ -173,6 +200,9 @@ class NetflixIMDbExtension {
   destroy() {
     if (this.observer) {
       this.observer.disconnect();
+    }
+    if (this.visibilityObserver) {
+      this.visibilityObserver.disconnect();
     }
   }
 }

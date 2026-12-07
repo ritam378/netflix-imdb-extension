@@ -41,12 +41,13 @@ A Chrome extension that displays **both IMDb ratings AND Rotten Tomatoes scores*
 
 1. Navigate to [Netflix](https://www.netflix.com)
 2. Browse any page with movie/show titles
-3. Dual rating badges will automatically appear on title cards (top-left corner)
+3. Rating badges appear at the top right of visible title cards, enlarged hover previews, and the large featured title when rating data is available.
 4. Badge displays:
    - **IMDb section**: Logo + star rating (out of 10)
    - **Divider**: "|" separator
    - **Rotten Tomatoes section**: Tomato icon + percentage score
    - Example: `IMDb ★ 8.5 | 🍅 92%`
+5. Click the IMDb rating to open the matching IMDb title in a new tab. Rotten Tomatoes scores do not link to a title page because OMDb does not provide one.
 
 ## Project Structure
 
